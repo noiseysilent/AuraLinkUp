@@ -1,0 +1,66 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidProfile(data) {
+      return data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.username is string && data.username.size() > 0 && data.username.size() < 50 &&
+             data.theme in ['gold', 'neon', 'minimal', 'dark'] &&
+             data.createdAt is number &&
+             data.links is map &&
+             isValidLinks(data.links) &&
+             (!('ownerId' in data) || data.ownerId is string);
+    }
+
+    function isValidLinks(links) {
+      return links.keys().hasOnly(['youtube', 'instagram', 'tiktok', 'twitter', 'facebook', 'roblox', 'efootball']) &&
+             (!('youtube' in links) || (links.youtube is string && links.youtube.size() < 200)) &&
+             (!('instagram' in links) || (links.instagram is string && links.instagram.size() < 200)) &&
+             (!('tiktok' in links) || (links.tiktok is string && links.tiktok.size() < 200)) &&
+             (!('twitter' in links) || (links.twitter is string && links.twitter.size() < 200)) &&
+             (!('facebook' in links) || (links.facebook is string && links.facebook.size() < 200)) &&
+             (!('roblox' in links) || (links.roblox is string && links.roblox.size() < 200)) &&
+             (!('efootball' in links) || (links.efootball is string && links.efootball.size() < 200));
+    }
+
+    function isValidUser(data) {
+      return data.uid is string &&
+             data.email is string &&
+             data.username is string && data.username.size() > 0 && data.username.size() < 50;
+    }
+
+    // ===============================================================
+    // Collections
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data);
+    }
+
+    match /profiles/{profileId} {
+      allow read: if true;
+      allow create: if isValidProfile(request.resource.data) && 
+                       request.resource.data.id == profileId &&
+                       (!('ownerId' in request.resource.data) || request.resource.data.ownerId == request.auth.uid);
+      allow update: if isAuthenticated() && 
+                       resource.data.ownerId == request.auth.uid && 
+                       isValidProfile(request.resource.data) &&
+                       request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}

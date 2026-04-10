@@ -1,0 +1,34 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "A user's link-in-bio profile data.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique profile ID" },
+        "username": { "type": "string", "description": "Display username" },
+        "links": {
+          "type": "object",
+          "properties": {
+            "youtube": { "type": "string", "format": "uri" },
+            "instagram": { "type": "string", "format": "uri" },
+            "tiktok": { "type": "string", "format": "uri" },
+            "twitter": { "type": "string", "format": "uri" },
+            "facebook": { "type": "string", "format": "uri" },
+            "roblox": { "type": "string", "format": "uri" },
+            "efootball": { "type": "string", "format": "uri" }
+          }
+        },
+        "theme": { "type": "string", "enum": ["gold", "neon", "minimal", "dark"] },
+        "createdAt": { "type": "number", "description": "Creation timestamp" }
+      },
+      "required": ["id", "username", "theme", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/profiles/{profileId}": {
+      "schema": "UserProfile",
+      "description": "Collection of public profiles"
+    }
+  }
+}
